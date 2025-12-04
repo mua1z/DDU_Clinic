@@ -68,6 +68,10 @@
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
         ],
+        "setup-db": [
+            "@php artisan migrate --force",
+            "@php artisan db:seed --class=DatabaseSeeder --force"
+        ],
         "pre-package-uninstall": [
             "Illuminate\\Foundation\\ComposerScripts::prePackageUninstall"
         ]

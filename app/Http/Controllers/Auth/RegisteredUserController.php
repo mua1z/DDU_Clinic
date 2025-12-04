@@ -29,22 +29,30 @@ class RegisteredUserController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
+        // This endpoint should be protected for Admin use only.
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'dduc_id' => ['required', 'string', 'max:255', 'unique:users,dduc_id'],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'role' => ['sometimes', 'string', 'in:User,Admin,Receptions,Doctors,Laboratory,Pharmacist'],
         ]);
+
+        $dduc = strtoupper($request->dduc_id);
+        if (! str_starts_with($dduc, 'DDUC')) {
+            $dduc = 'DDUC'.$dduc;
+        }
 
         $user = User::create([
             'name' => $request->name,
-            'email' => $request->email,
+            'dduc_id' => $dduc,
             'password' => Hash::make($request->password),
+            'role' => $request->input('role', 'User'),
+            'is_active' => $request->boolean('is_active', false),
         ]);
 
+        // Do not auto-login. Admin will provide credentials to user.
         event(new Registered($user));
 
-        Auth::login($user);
-
-        return redirect(route('dashboard', absolute: false));
+        return redirect()->back()->with('status', 'User created. Provide DDUC ID and password to the user when ready.');
     }
 }
